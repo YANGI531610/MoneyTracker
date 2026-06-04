@@ -1,0 +1,37 @@
+# HarmonyOS / DevEco Studio
+.idea/
+*.iml
+.gradle/
+local.properties
+
+# Build output
+build/
+.cxx/
+.hvigor/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# DevEco Studio
+.ets/
+.hvigor/outputs/
+node_modules/
+oh_modules/
+
+# Signing (不要提交签名文件)
+*.p12
+*.p7b
+*.cer
+*.csr
+keystore/
+signing/
+
+# App source (ASAR)
+app.asar
+app-source/
+
+# Sensitive
+*.jks

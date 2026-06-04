@@ -1,0 +1,12 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/HomePage",
+    "pages/StatisticsPage",
+    "pages/SettingsPage",
+    "pages/AddRecordPage",
+    "pages/EditRecordPage",
+    "pages/CategoryManagePage",
+    "pages/VoiceRecordPage"
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "语音记账模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "语音记账主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "语音记账"
+    },
+    {
+      "name": "permission_microphone_reason",
+      "value": "用于语音记账功能，需要获取麦克风权限来识别您说的话"
+    },
+    {
+      "name": "tab_records",
+      "value": "账单"
+    },
+    {
+      "name": "tab_statistics",
+      "value": "统计"
+    },
+    {
+      "name": "tab_settings",
+      "value": "设置"
+    },
+    {
+      "name": "btn_save",
+      "value": "保存"
+    },
+    {
+      "name": "btn_delete",
+      "value": "删除"
+    },
+    {
+      "name": "btn_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "btn_confirm",
+      "value": "确认"
+    },
+    {
+      "name": "hint_amount",
+      "value": "0.00"
+    },
+    {
+      "name": "hint_note",
+      "value": "添加备注..."
+    },
+    {
+      "name": "label_income",
+      "value": "收入"
+    },
+    {
+      "name": "label_expense",
+      "value": "支出"
+    },
+    {
+      "name": "label_balance",
+      "value": "结余"
+    },
+    {
+      "name": "label_category",
+      "value": "分类"
+    },
+    {
+      "name": "label_date",
+      "value": "日期"
+    },
+    {
+      "name": "empty_records",
+      "value": "暂无记录，点击 + 添加"
+    },
+    {
+      "name": "empty_statistics",
+      "value": "暂无数据"
+    },
+    {
+      "name": "voice_hint",
+      "value": "长按说话，松手识别"
+    },
+    {
+      "name": "voice_recording",
+      "value": "正在聆听..."
+    },
+    {
+      "name": "voice_parsing",
+      "value": "正在解析..."
+    },
+    {
+      "name": "manage_categories",
+      "value": "分类管理"
+    },
+    {
+      "name": "add_category",
+      "value": "添加分类"
+    },
+    {
+      "name": "delete_confirm_title",
+      "value": "确认删除"
+    },
+    {
+      "name": "delete_record_confirm",
+      "value": "确定要删除这条记录吗？"
+    },
+    {
+      "name": "delete_category_confirm",
+      "value": "确定要删除该分类吗？"
+    },
+    {
+      "name": "voice_permission_denied",
+      "value": "需要麦克风权限才能使用语音功能"
+    }
+  ]
+}
