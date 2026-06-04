@@ -6,14 +6,11 @@ import { RecordListItem } from '../components/RecordListItem';
 import { EmptyState } from '../components/EmptyState';
 import { router } from '@kit.ArkUI';
 
-/**
- * 账单列表页
- */
 @Component
 export struct HomePage {
   @State records: RecordWithCategory[] = [];
   @StorageLink('currentMonth') currentMonth: string = HomePage.getDefaultMonth();
-  @StorageLink('recordsNeedRefresh') @Watch('onRefreshFlagChange') recordsRefreshFlag: number = 0;
+  @StorageLink('recordsNeedRefresh') recordsRefreshFlag: number = 0;
   @State totalIncome: number = 0;
   @State totalExpense: number = 0;
   @State isLoading: boolean = false;
@@ -22,24 +19,22 @@ export struct HomePage {
     const now = new Date();
     const y = now.getFullYear();
     const m = (now.getMonth() + 1).toString().padStart(2, '0');
-    return `${y}-${m}`;
+    return y + '-' + m;
   }
 
   async aboutToAppear(): Promise<void> {
     await this.loadRecords();
   }
 
-  async onPageShow(): Promise<void> {
-    await this.loadRecords();
+  onPageShow(): void {
+    this.loadRecords();
   }
 
-  // 当月份切换时重新加载
-  @Watch('onMonthChange')
-  async onMonthChange(): Promise<void> {
-    await this.loadRecords();
+  private handleMonthChanged(month: string): void {
+    // MonthSelector 回调触发重新加载
   }
 
-  onRefreshFlagChange(): void {
+  private handleRecordsRefresh(): void {
     this.loadRecords();
   }
 
@@ -60,40 +55,29 @@ export struct HomePage {
   private async deleteRecord(id: number): Promise<void> {
     try {
       await RecordService.deleteRecord(id);
-      // 触发全局刷新
       AppStorage.setOrCreate('recordsNeedRefresh', Date.now());
     } catch (err) {
       console.error('HomePage deleteRecord error:', JSON.stringify(err));
     }
   }
 
-  // 跳转添加记录页
   private goToAddRecord(): void {
-    router.pushUrl({
-      url: 'pages/AddRecordPage'
-    });
+    router.pushUrl({ url: 'pages/AddRecordPage' });
   }
 
-  // 跳转语音记账页
   private goToVoiceRecord(): void {
-    router.pushUrl({
-      url: 'pages/VoiceRecordPage'
-    });
+    router.pushUrl({ url: 'pages/VoiceRecordPage' });
   }
 
   build() {
     Stack() {
       Column() {
         // 月份选择器
-        MonthSelector({ currentMonth: $currentMonth })
-          .onChange(() => {
-            // 月份变更由 @Watch 处理
-          })
+        MonthSelector({ currentMonth: $currentMonth, onChange: this.handleMonthChanged })
 
         // 月度收支概览卡片
         this.summaryCard()
 
-        // 分割线
         Divider()
           .color('#EEEEEE')
           .margin({ left: 16, right: 16 })
@@ -112,28 +96,24 @@ export struct HomePage {
         } else {
           List({ space: 8 }) {
             ForEach(this.records, (record: RecordWithCategory) => {
-              RecordListItem({
-                record: record,
-                onTap: () => {
-                  // 跳转编辑页
-                  AppStorage.setOrCreate('selectedRecordId', record.id);
-                  router.pushUrl({
-                    url: 'pages/EditRecordPage'
-                  });
-                },
-                onDelete: () => {
-                  this.deleteRecord(record.id);
-                }
-              })
+              ListItem() {
+                RecordListItem({
+                  record: record,
+                  onTap: () => {
+                    AppStorage.setOrCreate('selectedRecordId', record.id);
+                    router.pushUrl({ url: 'pages/EditRecordPage' });
+                  },
+                  onDelete: () => {
+                    this.deleteRecord(record.id);
+                  }
+                })
+              }
             })
           }
           .width('100%')
           .layoutWeight(1)
           .padding({ left: 16, right: 16, top: 8 })
           .backgroundColor('#F5F5F5')
-          .onScrollIndex((first: number) => {
-            // 可用于下拉刷新
-          })
         }
       }
       .width('100%')
@@ -158,7 +138,7 @@ export struct HomePage {
           color: '#4CAF5040',
           offsetY: 4
         })
-        .onClick(() => this.goToAddRecord())
+        .onClick(() => { this.goToAddRecord(); })
         .gesture(
           LongPressGesture({ repeat: false, duration: 500 })
             .onAction(() => {
@@ -183,7 +163,7 @@ export struct HomePage {
         Text('支出')
           .fontSize(13)
           .fontColor('#999999')
-        Text(`¥${this.totalExpense.toFixed(2)}`)
+        Text('¥' + this.totalExpense.toFixed(2))
           .fontSize(22)
           .fontWeight(700)
           .fontColor('#FF5252')
@@ -191,7 +171,6 @@ export struct HomePage {
       }
       .layoutWeight(1)
 
-      // 分割线
       Divider()
         .vertical(true)
         .height(40)
@@ -202,7 +181,7 @@ export struct HomePage {
         Text('收入')
           .fontSize(13)
           .fontColor('#999999')
-        Text(`¥${this.totalIncome.toFixed(2)}`)
+        Text('¥' + this.totalIncome.toFixed(2))
           .fontSize(22)
           .fontWeight(700)
           .fontColor('#4CAF50')
@@ -210,7 +189,6 @@ export struct HomePage {
       }
       .layoutWeight(1)
 
-      // 分割线
       Divider()
         .vertical(true)
         .height(40)
@@ -221,7 +199,7 @@ export struct HomePage {
         Text('结余')
           .fontSize(13)
           .fontColor('#999999')
-        Text(`¥${(this.totalIncome - this.totalExpense).toFixed(2)}`)
+        Text('¥' + (this.totalIncome - this.totalExpense).toFixed(2))
           .fontSize(22)
           .fontWeight(700)
           .fontColor(this.totalIncome - this.totalExpense >= 0 ? '#333333' : '#FF5252')

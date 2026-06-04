@@ -1,10 +1,8 @@
 import { RecordDao } from '../database/RecordDao';
 import { CategoryDao } from '../database/CategoryDao';
 import { RecordType } from '../model/RecordType';
+import { Category } from '../model/Category';
 
-/**
- * 饼图扇区数据
- */
 export interface PieSlice {
   label: string;
   value: number;
@@ -12,9 +10,6 @@ export interface PieSlice {
   percentage: number;
 }
 
-/**
- * 月度统计汇总
- */
 export interface MonthSummary {
   totalIncome: number;
   totalExpense: number;
@@ -23,21 +18,19 @@ export interface MonthSummary {
   incomeSlices: PieSlice[];
 }
 
-/**
- * 统计业务逻辑服务
- */
 export class StatisticsService {
-  /**
-   * 获取月度统计汇总
-   */
   static async getMonthSummary(monthStr: string): Promise<MonthSummary> {
-    const { totalIncome, totalExpense } = await RecordDao.getMonthSummary(monthStr);
+    const summary = await RecordDao.getMonthSummary(monthStr);
+    const totalIncome = summary.totalIncome;
+    const totalExpense = summary.totalExpense;
+
     const records = await RecordDao.queryByMonth(monthStr);
     const categories = await CategoryDao.getAll();
 
-    // 构建分类ID → 分类信息映射
-    const categoryMap = new Map<number, typeof categories[0]>();
-    for (const cat of categories) {
+    // 构建分类映射
+    const categoryMap = new Map<number, Category>();
+    for (let i = 0; i < categories.length; i++) {
+      const cat = categories[i];
       categoryMap.set(cat.id, cat);
     }
 
@@ -45,47 +38,48 @@ export class StatisticsService {
     const expenseGroupMap = new Map<number, number>();
     const incomeGroupMap = new Map<number, number>();
 
-    for (const record of records) {
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
       const groupMap = record.type === RecordType.INCOME ? incomeGroupMap : expenseGroupMap;
       const current = groupMap.get(record.categoryId) || 0;
       groupMap.set(record.categoryId, current + record.amount);
     }
 
-    // 构建饼图数据
     const expenseSlices = StatisticsService.buildSlices(expenseGroupMap, categoryMap, totalExpense);
     const incomeSlices = StatisticsService.buildSlices(incomeGroupMap, categoryMap, totalIncome);
 
-    return {
-      totalIncome,
-      totalExpense,
+    const result: MonthSummary = {
+      totalIncome: totalIncome,
+      totalExpense: totalExpense,
       balance: totalIncome - totalExpense,
-      expenseSlices,
-      incomeSlices
+      expenseSlices: expenseSlices,
+      incomeSlices: incomeSlices
     };
+    return result;
   }
 
-  /**
-   * 将分组数据转为饼图扇区数组
-   */
   private static buildSlices(
     groupMap: Map<number, number>,
-    categoryMap: Map<number, { name: string; color: string }>,
+    categoryMap: Map<number, Category>,
     total: number
   ): PieSlice[] {
     const slices: PieSlice[] = [];
+    const keys = Array.from(groupMap.keys());
 
-    for (const [categoryId, value] of groupMap) {
+    for (let i = 0; i < keys.length; i++) {
+      const categoryId = keys[i];
+      const value = groupMap.get(categoryId) || 0;
       const cat = categoryMap.get(categoryId);
-      slices.push({
+      const slice: PieSlice = {
         label: cat ? cat.name : '未知',
-        value,
+        value: value,
         color: cat ? cat.color : '#B0B0B0',
         percentage: total > 0 ? (value / total) * 100 : 0
-      });
+      };
+      slices.push(slice);
     }
 
-    // 按金额降序排列
-    slices.sort((a, b) => b.value - a.value);
+    slices.sort((a: PieSlice, b: PieSlice) => b.value - a.value);
     return slices;
   }
 }

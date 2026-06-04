@@ -1,47 +1,39 @@
 import { StatisticsService, MonthSummary, PieSlice } from '../service/StatisticsService';
-import { RecordType } from '../model/RecordType';
 import { MonthSelector } from '../components/MonthSelector';
 import { PieChart } from '../components/PieChart';
 import { EmptyState } from '../components/EmptyState';
 
-/**
- * 月度统计页
- */
 @Component
 export struct StatisticsPage {
   @StorageLink('currentMonth') currentMonth: string = StatisticsPage.getDefaultMonth();
-  @StorageLink('recordsNeedRefresh') @Watch('onRefresh') recordsRefreshFlag: number = 0;
+  @StorageLink('recordsNeedRefresh') recordsRefreshFlag: number = 0;
   @State summary: MonthSummary = StatisticsPage.emptySummary();
   @State isLoading: boolean = false;
-  @State showExpense: boolean = true; // true=显示支出统计, false=显示收入统计
+  @State showExpense: boolean = true;
 
   static getDefaultMonth(): string {
     const now = new Date();
     const y = now.getFullYear();
     const m = (now.getMonth() + 1).toString().padStart(2, '0');
-    return `${y}-${m}`;
+    return y + '-' + m;
   }
 
   static emptySummary(): MonthSummary {
-    return {
+    const empty: MonthSummary = {
       totalIncome: 0,
       totalExpense: 0,
       balance: 0,
       expenseSlices: [],
       incomeSlices: []
     };
+    return empty;
   }
 
   async aboutToAppear(): Promise<void> {
     await this.loadStatistics();
   }
 
-  @Watch('onMonthChange')
-  async onMonthChange(): Promise<void> {
-    await this.loadStatistics();
-  }
-
-  onRefresh(): void {
+  onPageShow(): void {
     this.loadStatistics();
   }
 
@@ -58,7 +50,6 @@ export struct StatisticsPage {
 
   build() {
     Column() {
-      // 月份选择器
       MonthSelector({ currentMonth: $currentMonth })
 
       if (this.isLoading) {
@@ -69,10 +60,8 @@ export struct StatisticsPage {
       } else {
         Scroll() {
           Column() {
-            // 收支概览卡片
             this.summaryCards()
 
-            // 类型切换标签
             Row() {
               Button('支出统计')
                 .fontSize(14)
@@ -97,14 +86,13 @@ export struct StatisticsPage {
             .justifyContent(FlexAlign.Center)
             .margin({ top: 16, bottom: 8 })
 
-            // 饼图
             if (this.showExpense) {
               if (this.summary.expenseSlices.length === 0) {
                 EmptyState({ icon: '📊', message: '本月暂无支出' })
               } else {
                 PieChart({
                   slices: this.summary.expenseSlices,
-                  centerText: `¥${this.summary.totalExpense.toFixed(0)}`,
+                  centerText: '¥' + this.summary.totalExpense.toFixed(0),
                   title: '支出分类占比'
                 })
               }
@@ -114,7 +102,7 @@ export struct StatisticsPage {
               } else {
                 PieChart({
                   slices: this.summary.incomeSlices,
-                  centerText: `¥${this.summary.totalIncome.toFixed(0)}`,
+                  centerText: '¥' + this.summary.totalIncome.toFixed(0),
                   title: '收入分类占比'
                 })
               }
@@ -138,12 +126,11 @@ export struct StatisticsPage {
   @Builder
   summaryCards() {
     Row() {
-      // 收入
       Column() {
         Text('收入')
           .fontSize(12)
           .fontColor('#999999')
-        Text(`¥${this.summary.totalIncome.toFixed(2)}`)
+        Text('¥' + this.summary.totalIncome.toFixed(2))
           .fontSize(20)
           .fontWeight(700)
           .fontColor('#4CAF50')
@@ -153,12 +140,11 @@ export struct StatisticsPage {
 
       Divider().vertical(true).height(36).color('#EEEEEE')
 
-      // 支出
       Column() {
         Text('支出')
           .fontSize(12)
           .fontColor('#999999')
-        Text(`¥${this.summary.totalExpense.toFixed(2)}`)
+        Text('¥' + this.summary.totalExpense.toFixed(2))
           .fontSize(20)
           .fontWeight(700)
           .fontColor('#FF5252')
@@ -168,12 +154,11 @@ export struct StatisticsPage {
 
       Divider().vertical(true).height(36).color('#EEEEEE')
 
-      // 结余
       Column() {
         Text('结余')
           .fontSize(12)
           .fontColor('#999999')
-        Text(`¥${this.summary.balance.toFixed(2)}`)
+        Text('¥' + this.summary.balance.toFixed(2))
           .fontSize(20)
           .fontWeight(700)
           .fontColor(this.summary.balance >= 0 ? '#333333' : '#FF5252')

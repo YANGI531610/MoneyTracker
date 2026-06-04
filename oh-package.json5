@@ -2,8 +2,5 @@
   "modelVersion": "5.0.0",
   "description": "语音记账 - 支持语音输入的个人记账应用",
   "dependencies": {},
-  "devDependencies": {
-    "@ohos/hvigor": "5.0.0",
-    "@ohos/hvigor-ohos-plugin": "5.0.0"
-  }
+  "devDependencies": {}
 }

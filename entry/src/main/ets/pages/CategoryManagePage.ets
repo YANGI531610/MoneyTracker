@@ -4,9 +4,6 @@ import { RecordType } from '../model/RecordType';
 import { CategoryService } from '../service/CategoryService';
 import { promptAction } from '@kit.ArkUI';
 
-/**
- * 分类管理页
- */
 @Entry
 @Component
 struct CategoryManagePage {
@@ -31,9 +28,14 @@ struct CategoryManagePage {
     }
   }
 
-  // 过滤当前 Tab 下的分类
   private getFilteredCategories(): Category[] {
-    return this.categories.filter(c => c.type === this.activeTab);
+    const filtered: Category[] = [];
+    for (let i = 0; i < this.categories.length; i++) {
+      if (this.categories[i].type === this.activeTab) {
+        filtered.push(this.categories[i]);
+      }
+    }
+    return filtered;
   }
 
   private async handleDelete(category: Category): Promise<void> {
@@ -74,12 +76,11 @@ struct CategoryManagePage {
   build() {
     Stack() {
       Column() {
-        // 顶部栏
         Row() {
           Text('‹')
             .fontSize(24)
             .fontColor('#333333')
-            .onClick(() => router.back())
+            .onClick(() => { router.back(); })
 
           Text('分类管理')
             .fontSize(17)
@@ -99,7 +100,6 @@ struct CategoryManagePage {
         .padding({ left: 16, right: 16, top: 12, bottom: 12 })
         .backgroundColor(Color.White)
 
-        // 类型切换
         Row() {
           Button('支出分类')
             .fontSize(14)
@@ -126,7 +126,6 @@ struct CategoryManagePage {
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
         .backgroundColor(Color.White)
 
-        // 分类列表
         if (this.isLoading) {
           LoadingProgress()
             .width(40)
@@ -137,7 +136,6 @@ struct CategoryManagePage {
             ForEach(this.getFilteredCategories(), (cat: Category) => {
               ListItem() {
                 Row() {
-                  // 颜色标识
                   Row()
                     .width(8)
                     .height(32)
@@ -145,13 +143,11 @@ struct CategoryManagePage {
                     .borderRadius(4)
                     .margin({ right: 12 })
 
-                  // 名称
                   Text(cat.name)
                     .fontSize(15)
                     .fontColor('#333333')
                     .layoutWeight(1)
 
-                  // 预设标签
                   if (cat.isPreset) {
                     Text('预设')
                       .fontSize(10)
@@ -162,12 +158,11 @@ struct CategoryManagePage {
                       .margin({ right: 8 })
                   }
 
-                  // 删除按钮（非预设分类）
                   if (!cat.isPreset) {
                     Text('删除')
                       .fontSize(13)
                       .fontColor('#FF5252')
-                      .onClick(() => this.handleDelete(cat))
+                      .onClick(() => { this.handleDelete(cat); })
                   }
                 }
                 .width('100%')
@@ -226,7 +221,7 @@ struct CategoryManagePage {
                 .layoutWeight(1)
                 .textAlign(TextAlign.Center)
                 .padding({ top: 14, bottom: 14 })
-                .onClick(() => this.handleAdd())
+                .onClick(() => { this.handleAdd(); })
             }
           }
           .width('80%')

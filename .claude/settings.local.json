@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -f \"/c/Users/JY/Downloads/devecostudio-windows-6.1.1.280.zip\")",
+      "Bash(rm -rf /c/Windows/Temp/*)",
+      "Bash(rm -rf \"/c/Users/JY/AppData/Local/Temp/*\")"
+    ]
+  }
+}

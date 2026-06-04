@@ -2,22 +2,23 @@ import { relationalStore } from '@kit.ArkData';
 import { Record, RecordWithCategory } from '../model/Record';
 import { DatabaseHelper } from './DatabaseHelper';
 
-/**
- * 记账记录数据访问对象
- */
+interface MonthSummaryResult {
+  totalIncome: number;
+  totalExpense: number;
+}
+
 export class RecordDao {
-  /**
-   * 按月份查询记录（含分类信息），按日期倒序
-   * monthStr 格式: "2026-06"
-   */
   static async queryByMonth(monthStr: string): Promise<RecordWithCategory[]> {
     const store = DatabaseHelper.getStore();
-    if (!store) return [];
+    if (!store) {
+      return [];
+    }
 
-    // 计算该月的起止时间戳
-    const [year, month] = monthStr.split('-').map(Number);
+    const parts = monthStr.split('-');
+    const year = parseInt(parts[0]);
+    const month = parseInt(parts[1]);
     const startTime = new Date(year, month - 1, 1).getTime();
-    const endTime = new Date(year, month, 1).getTime(); // 下月1日0点
+    const endTime = new Date(year, month, 1).getTime();
 
     const sql = `
       SELECT r.*, c.name AS category_name, c.icon AS category_icon, c.color AS category_color
@@ -26,7 +27,7 @@ export class RecordDao {
       WHERE r.record_date >= ? AND r.record_date < ?
       ORDER BY r.record_date DESC, r.created_at DESC
     `;
-    const bindArgs: Array<relationalStore.ValueType> = [startTime, endTime];
+    const bindArgs: relationalStore.ValueType[] = [startTime, endTime];
 
     const resultSet = await store.querySql(sql, bindArgs);
     const records = RecordDao.resultSetToRecordsWithCategory(resultSet);
@@ -34,17 +35,18 @@ export class RecordDao {
     return records;
   }
 
-  /**
-   * 按分类和月份查询记录
-   */
   static async queryByCategoryAndMonth(
     categoryId: number,
     monthStr: string
   ): Promise<Record[]> {
     const store = DatabaseHelper.getStore();
-    if (!store) return [];
+    if (!store) {
+      return [];
+    }
 
-    const [year, month] = monthStr.split('-').map(Number);
+    const parts = monthStr.split('-');
+    const year = parseInt(parts[0]);
+    const month = parseInt(parts[1]);
     const startTime = new Date(year, month - 1, 1).getTime();
     const endTime = new Date(year, month, 1).getTime();
 
@@ -62,12 +64,11 @@ export class RecordDao {
     return records;
   }
 
-  /**
-   * 按 ID 查询单条记录
-   */
   static async queryById(id: number): Promise<Record | null> {
     const store = DatabaseHelper.getStore();
-    if (!store) return null;
+    if (!store) {
+      return null;
+    }
 
     const predicates = new relationalStore.RdbPredicates('records');
     predicates.equalTo('id', id);
@@ -84,12 +85,11 @@ export class RecordDao {
     return record;
   }
 
-  /**
-   * 插入新记录
-   */
   static async insert(record: Record): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return -1;
+    if (!store) {
+      return -1;
+    }
 
     const valueBucket: relationalStore.ValuesBucket = {
       amount: record.amount,
@@ -104,12 +104,11 @@ export class RecordDao {
     return await store.insert('records', valueBucket);
   }
 
-  /**
-   * 更新记录
-   */
   static async update(record: Record): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return 0;
+    if (!store) {
+      return 0;
+    }
 
     const valueBucket: relationalStore.ValuesBucket = {
       amount: record.amount,
@@ -126,12 +125,11 @@ export class RecordDao {
     return await store.update(valueBucket, predicates);
   }
 
-  /**
-   * 删除记录
-   */
   static async delete(id: number): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return 0;
+    if (!store) {
+      return 0;
+    }
 
     const predicates = new relationalStore.RdbPredicates('records');
     predicates.equalTo('id', id);
@@ -139,14 +137,15 @@ export class RecordDao {
     return await store.delete(predicates);
   }
 
-  /**
-   * 获取某月的总收入和总支出
-   */
-  static async getMonthSummary(monthStr: string): Promise<{ totalIncome: number; totalExpense: number }> {
+  static async getMonthSummary(monthStr: string): Promise<MonthSummaryResult> {
     const store = DatabaseHelper.getStore();
-    if (!store) return { totalIncome: 0, totalExpense: 0 };
+    if (!store) {
+      return { totalIncome: 0, totalExpense: 0 };
+    }
 
-    const [year, month] = monthStr.split('-').map(Number);
+    const parts = monthStr.split('-');
+    const year = parseInt(parts[0]);
+    const month = parseInt(parts[1]);
     const startTime = new Date(year, month - 1, 1).getTime();
     const endTime = new Date(year, month, 1).getTime();
 
@@ -157,7 +156,7 @@ export class RecordDao {
       FROM records
       WHERE record_date >= ? AND record_date < ?
     `;
-    const bindArgs: Array<relationalStore.ValueType> = [startTime, endTime];
+    const bindArgs: relationalStore.ValueType[] = [startTime, endTime];
 
     const resultSet = await store.querySql(sql, bindArgs);
     let totalIncome = 0;
@@ -170,7 +169,11 @@ export class RecordDao {
     }
 
     resultSet.close();
-    return { totalIncome, totalExpense };
+    const result: MonthSummaryResult = {
+      totalIncome: totalIncome,
+      totalExpense: totalExpense
+    };
+    return result;
   }
 
   // ===== 私有辅助方法 =====
@@ -186,7 +189,7 @@ export class RecordDao {
   }
 
   private static rowToRecord(resultSet: relationalStore.ResultSet): Record {
-    return {
+    const record: Record = {
       id: resultSet.getLong(resultSet.getColumnIndex('id')),
       amount: resultSet.getDouble(resultSet.getColumnIndex('amount')),
       type: resultSet.getLong(resultSet.getColumnIndex('type')),
@@ -196,6 +199,7 @@ export class RecordDao {
       createdAt: resultSet.getLong(resultSet.getColumnIndex('created_at')),
       updatedAt: resultSet.getLong(resultSet.getColumnIndex('updated_at'))
     };
+    return record;
   }
 
   private static resultSetToRecordsWithCategory(
@@ -204,7 +208,7 @@ export class RecordDao {
     const records: RecordWithCategory[] = [];
     resultSet.goToFirstRow();
     for (let i = 0; i < resultSet.rowCount; i++) {
-      records.push({
+      const item: RecordWithCategory = {
         id: resultSet.getLong(resultSet.getColumnIndex('id')),
         amount: resultSet.getDouble(resultSet.getColumnIndex('amount')),
         type: resultSet.getLong(resultSet.getColumnIndex('type')),
@@ -216,7 +220,8 @@ export class RecordDao {
         categoryName: resultSet.getString(resultSet.getColumnIndex('category_name')),
         categoryIcon: resultSet.getString(resultSet.getColumnIndex('category_icon')),
         categoryColor: resultSet.getString(resultSet.getColumnIndex('category_color'))
-      });
+      };
+      records.push(item);
       resultSet.goToNextRow();
     }
     return records;

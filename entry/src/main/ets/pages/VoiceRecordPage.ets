@@ -5,19 +5,16 @@ import { CategoryDao } from '../database/CategoryDao';
 import { RecordService } from '../service/RecordService';
 import { RecordType } from '../model/RecordType';
 import { promptAction } from '@kit.ArkUI';
-import { abilityAccessCtrl, Permissions } from '@kit.AbilityKit';
+import { abilityAccessCtrl } from '@kit.AbilityKit';
+import { common } from '@kit.AbilityKit';
 
-/**
- * 语音记账页
- * 长按录音 → 自动识别 → 解析文本 → 确认保存
- */
 @Entry
 @Component
 struct VoiceRecordPage {
   @State recognizedText: string = '';
   @State isRecording: boolean = false;
   @State parsedRecord: ParsedRecord | null = null;
-  @State phase: number = 0; // 0=待录音, 1=录音中, 2=识别完成/解析中, 3=显示结果
+  @State phase: number = 0;
   @State isSaving: boolean = false;
   @State categoryMatchName: string = '';
   @State matchedCategoryId: number = 0;
@@ -27,14 +24,12 @@ struct VoiceRecordPage {
     await this.checkPermission();
   }
 
-  /**
-   * 检查麦克风权限
-   */
   private async checkPermission(): Promise<void> {
     try {
+      const context: common.Context = getContext(this);
       const atManager = abilityAccessCtrl.createAtManager();
       const grantStatus = await atManager.checkAccessToken(
-        getContext().applicationInfo.accessTokenId,
+        context.applicationInfo.accessTokenId,
         'ohos.permission.MICROPHONE'
       );
       this.hasPermission = grantStatus === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
@@ -47,57 +42,47 @@ struct VoiceRecordPage {
     }
   }
 
-  /**
-   * 申请麦克风权限
-   */
   private async requestPermission(): Promise<void> {
     try {
+      const context: common.Context = getContext(this);
       const atManager = abilityAccessCtrl.createAtManager();
       const result = await atManager.requestPermissionsFromUser(
-        getContext(),
+        context,
         ['ohos.permission.MICROPHONE']
       );
-      this.hasPermission = result.authResults[0] === 0; // 0 = PERMISSION_GRANTED
+      this.hasPermission = result.authResults[0] === 0;
     } catch (err) {
       console.error('requestPermission error:', JSON.stringify(err));
     }
   }
 
-  /**
-   * 语音识别完成回调
-   */
   private onVoiceResult(text: string): void {
     this.recognizedText = text;
     this.phase = 2;
     this.parseText(text);
   }
 
-  /**
-   * 语音识别错误回调
-   */
   private onVoiceError(code: number, message: string): void {
     promptAction.showToast({
-      message: `识别失败: ${message || '未知错误'}`,
+      message: '识别失败: ' + (message || '未知错误'),
       duration: 2000
     });
     this.phase = 0;
   }
 
-  /**
-   * 解析语音文本
-   */
   private async parseText(text: string): Promise<void> {
     try {
       const result = VoiceParserService.parse(text);
       this.parsedRecord = result;
 
-      // 尝试从数据库匹配分类
       if (result.categoryName) {
         const categories = await CategoryDao.getAll();
-        const matched = categories.find(c => c.name === result.categoryName);
-        if (matched) {
-          this.categoryMatchName = matched.name;
-          this.matchedCategoryId = matched.id;
+        for (let i = 0; i < categories.length; i++) {
+          if (categories[i].name === result.categoryName) {
+            this.categoryMatchName = categories[i].name;
+            this.matchedCategoryId = categories[i].id;
+            break;
+          }
         }
       }
 
@@ -108,9 +93,6 @@ struct VoiceRecordPage {
     }
   }
 
-  /**
-   * 确认并保存记录
-   */
   private async handleSave(): Promise<void> {
     const record = this.parsedRecord;
     if (!record || !record.amount || record.amount <= 0) {
@@ -127,9 +109,9 @@ struct VoiceRecordPage {
     try {
       await RecordService.addRecord(
         record.amount,
-        record.type ?? RecordType.EXPENSE,
+        record.type !== null ? record.type : RecordType.EXPENSE,
         this.matchedCategoryId,
-        record.date ?? Date.now(),
+        record.date !== null ? record.date : Date.now(),
         record.note
       );
 
@@ -144,9 +126,6 @@ struct VoiceRecordPage {
     }
   }
 
-  /**
-   * 重置状态，重新录音
-   */
   private reset(): void {
     this.phase = 0;
     this.recognizedText = '';
@@ -157,12 +136,11 @@ struct VoiceRecordPage {
 
   build() {
     Column() {
-      // 顶部栏
       Row() {
         Text('取消')
           .fontSize(16)
           .fontColor('#666666')
-          .onClick(() => router.back())
+          .onClick(() => { router.back(); })
 
         Text('语音记账')
           .fontSize(17)
@@ -170,7 +148,6 @@ struct VoiceRecordPage {
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
 
-        // 占位，保持标题居中
         Text('取消')
           .fontSize(16)
           .fontColor(Color.Transparent)
@@ -179,7 +156,6 @@ struct VoiceRecordPage {
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
       .backgroundColor(Color.White)
 
-      // 如果没有权限
       if (!this.hasPermission) {
         Column() {
           Text('🔒')
@@ -197,17 +173,14 @@ struct VoiceRecordPage {
             .borderRadius(20)
             .height(40)
             .width(140)
-            .onClick(() => this.requestPermission())
+            .onClick(() => { this.requestPermission(); })
         }
         .width('100%')
         .height('80%')
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
-      }
-      // 主内容
-      else {
+      } else {
         Column() {
-          // 状态提示
           Text(
             this.phase === 0 ? '长按麦克风开始说话' :
             this.phase === 1 ? '正在聆听...' :
@@ -218,7 +191,6 @@ struct VoiceRecordPage {
             .fontColor('#666666')
             .margin({ top: 24, bottom: 16 })
 
-          // 识别的文本
           if (this.recognizedText) {
             Text(this.recognizedText)
               .fontSize(20)
@@ -231,23 +203,20 @@ struct VoiceRecordPage {
               .margin({ bottom: 20 })
           }
 
-          // 解析结果（阶段3显示）
           if (this.phase === 3 && this.parsedRecord) {
             this.parseResultCard()
           }
 
-          // 麦克风按钮
           if (this.phase === 0) {
             VoiceInputButton({
               recognizedText: $recognizedText,
               isRecording: $isRecording,
-              onResult: (text: string) => this.onVoiceResult(text),
-              onError: (code: number, msg: string) => this.onVoiceError(code, msg)
+              onResult: (text: string) => { this.onVoiceResult(text); },
+              onError: (code: number, msg: string) => { this.onVoiceError(code, msg); }
             })
             .margin({ top: 20 })
           }
 
-          // 阶段3：操作按钮
           if (this.phase === 3) {
             Row() {
               Button('重新说')
@@ -257,7 +226,7 @@ struct VoiceRecordPage {
                 .borderRadius(20)
                 .height(40)
                 .layoutWeight(1)
-                .onClick(() => this.reset())
+                .onClick(() => { this.reset(); })
 
               Button('确认记账')
                 .fontSize(15)
@@ -268,7 +237,9 @@ struct VoiceRecordPage {
                 .layoutWeight(1)
                 .margin({ left: 16 })
                 .onClick(() => {
-                  if (!this.isSaving) this.handleSave();
+                  if (!this.isSaving) {
+                    this.handleSave();
+                  }
                 })
             }
             .width('80%')
@@ -279,7 +250,6 @@ struct VoiceRecordPage {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Center)
 
-        // 提示
         Text('例如："今天吃饭花了50块"、"工资收入8000"')
           .fontSize(12)
           .fontColor('#CCCCCC')
@@ -305,7 +275,7 @@ struct VoiceRecordPage {
           .fontSize(14)
           .fontColor('#666666')
         Blank()
-        Text(this.parsedRecord?.amount ? `¥${this.parsedRecord.amount.toFixed(2)}` : '未识别')
+        Text(this.parsedRecord?.amount ? '¥' + this.parsedRecord.amount.toFixed(2) : '未识别')
           .fontSize(16)
           .fontWeight(600)
           .fontColor(this.parsedRecord?.amount ? '#333333' : '#CCCCCC')
@@ -372,6 +342,6 @@ struct VoiceRecordPage {
     const y = date.getFullYear();
     const m = (date.getMonth() + 1).toString().padStart(2, '0');
     const d = date.getDate().toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return y + '-' + m + '-' + d;
   }
 }

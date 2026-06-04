@@ -5,9 +5,10 @@ import { CategoryPicker } from '../components/CategoryPicker';
 import { AmountInput } from '../components/AmountInput';
 import { promptAction } from '@kit.ArkUI';
 
-/**
- * 添加记账记录页
- */
+interface AddRecordParams {
+  type: RecordType;
+}
+
 @Entry
 @Component
 struct AddRecordPage {
@@ -18,14 +19,10 @@ struct AddRecordPage {
   @State note: string = '';
   @State isSaving: boolean = false;
 
-  // 预设类型：从路由参数传入，可选
-  private presetType: RecordType | null = null;
-
   aboutToAppear(): void {
-    // 尝试获取路由传入的预设类型
-    const params = router.getParams() as Record<string, Object>;
-    if (params && params['type'] !== undefined) {
-      this.recordType = params['type'] as RecordType;
+    const params = router.getParams() as AddRecordParams;
+    if (params && params.type !== undefined) {
+      this.recordType = params.type;
     }
   }
 
@@ -34,7 +31,7 @@ struct AddRecordPage {
     const y = now.getFullYear();
     const m = (now.getMonth() + 1).toString().padStart(2, '0');
     const d = now.getDate().toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return y + '-' + m + '-' + d;
   }
 
   private getAmountValue(): number {
@@ -42,12 +39,14 @@ struct AddRecordPage {
   }
 
   private getDateTimestamp(): number {
-    const [y, m, d] = this.selectedDate.split('-').map(Number);
+    const parts = this.selectedDate.split('-');
+    const y = parseInt(parts[0]);
+    const m = parseInt(parts[1]);
+    const d = parseInt(parts[2]);
     return new Date(y, m - 1, d).getTime();
   }
 
   private async handleSave(): Promise<void> {
-    // 校验
     const amount = this.getAmountValue();
     if (amount <= 0) {
       promptAction.showToast({ message: '请输入金额', duration: 2000 });
@@ -68,9 +67,7 @@ struct AddRecordPage {
         this.note
       );
 
-      // 触发列表刷新
       AppStorage.setOrCreate('recordsNeedRefresh', Date.now());
-
       promptAction.showToast({ message: '保存成功', duration: 1500 });
       router.back();
     } catch (err) {
@@ -83,12 +80,11 @@ struct AddRecordPage {
 
   build() {
     Column() {
-      // 顶部导航栏
       Row() {
         Text('取消')
           .fontSize(16)
           .fontColor('#666666')
-          .onClick(() => router.back())
+          .onClick(() => { router.back(); })
 
         Text('记一笔')
           .fontSize(17)
@@ -100,7 +96,9 @@ struct AddRecordPage {
           .fontSize(16)
           .fontColor(this.isSaving ? '#CCCCCC' : '#4CAF50')
           .onClick(() => {
-            if (!this.isSaving) this.handleSave();
+            if (!this.isSaving) {
+              this.handleSave();
+            }
           })
       }
       .width('100%')
@@ -111,7 +109,7 @@ struct AddRecordPage {
 
       Scroll() {
         Column() {
-          // 收入/支出切换
+          // 类型切换
           Row() {
             Button(getRecordTypeLabel(RecordType.EXPENSE))
               .fontSize(15)
@@ -171,7 +169,7 @@ struct AddRecordPage {
           }
           .width('100%')
 
-          // 日期选择
+          // 日期
           Row() {
             Text('日期')
               .fontSize(15)
@@ -187,10 +185,6 @@ struct AddRecordPage {
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 20 })
-          .onClick(() => {
-            // 实际应用中这里应该弹出日期选择器
-            // DatePickerDialog 需要更详细的配置
-          })
 
           // 备注
           TextArea({ text: this.note, placeholder: '添加备注...' })

@@ -6,9 +6,6 @@ import { CategoryPicker } from '../components/CategoryPicker';
 import { AmountInput } from '../components/AmountInput';
 import { promptAction } from '@kit.ArkUI';
 
-/**
- * 编辑记账记录页
- */
 @Entry
 @Component
 struct EditRecordPage {
@@ -42,7 +39,7 @@ struct EditRecordPage {
         const y = date.getFullYear();
         const m = (date.getMonth() + 1).toString().padStart(2, '0');
         const d = date.getDate().toString().padStart(2, '0');
-        this.selectedDate = `${y}-${m}-${d}`;
+        this.selectedDate = y + '-' + m + '-' + d;
       }
     } catch (err) {
       console.error('EditRecordPage loadRecord error:', JSON.stringify(err));
@@ -57,7 +54,10 @@ struct EditRecordPage {
   }
 
   private getDateTimestamp(): number {
-    const [y, m, d] = this.selectedDate.split('-').map(Number);
+    const parts = this.selectedDate.split('-');
+    const y = parseInt(parts[0]);
+    const m = parseInt(parts[1]);
+    const d = parseInt(parts[2]);
     return new Date(y, m - 1, d).getTime();
   }
 
@@ -115,12 +115,11 @@ struct EditRecordPage {
           .height(40)
       } else {
         Column() {
-          // 顶部导航栏
           Row() {
             Text('取消')
               .fontSize(16)
               .fontColor('#666666')
-              .onClick(() => router.back())
+              .onClick(() => { router.back(); })
 
             Text('编辑记录')
               .fontSize(17)
@@ -132,7 +131,9 @@ struct EditRecordPage {
               .fontSize(16)
               .fontColor(this.isSaving ? '#CCCCCC' : '#4CAF50')
               .onClick(() => {
-                if (!this.isSaving) this.handleSave();
+                if (!this.isSaving) {
+                  this.handleSave();
+                }
               })
           }
           .width('100%')
@@ -143,7 +144,6 @@ struct EditRecordPage {
 
           Scroll() {
             Column() {
-              // 类型切换
               Row() {
                 Button(getRecordTypeLabel(RecordType.EXPENSE))
                   .fontSize(15)
@@ -169,7 +169,6 @@ struct EditRecordPage {
               .width('100%')
               .padding({ left: 16, right: 16, top: 16 })
 
-              // 金额输入
               Column() {
                 Row() {
                   Text('¥')
@@ -187,7 +186,6 @@ struct EditRecordPage {
               .width('100%')
               .alignItems(HorizontalAlign.Center)
 
-              // 分类选择
               Column() {
                 Text('选择分类')
                   .fontSize(14)
@@ -203,7 +201,6 @@ struct EditRecordPage {
               }
               .width('100%')
 
-              // 日期
               Row() {
                 Text('日期')
                   .fontSize(15)
@@ -216,7 +213,6 @@ struct EditRecordPage {
               .width('100%')
               .padding({ left: 16, right: 16, top: 20 })
 
-              // 备注
               TextArea({ text: this.note, placeholder: '添加备注...' })
                 .fontSize(14)
                 .maxLength(200)
@@ -229,7 +225,6 @@ struct EditRecordPage {
                   this.note = value;
                 })
 
-              // 删除按钮
               Button('删除记录')
                 .fontSize(15)
                 .fontColor('#FF5252')
@@ -238,9 +233,7 @@ struct EditRecordPage {
                 .width('90%')
                 .height(44)
                 .margin({ top: 30 })
-                .onClick(() => {
-                  this.showDeleteDialog = true;
-                })
+                .onClick(() => { this.showDeleteDialog = true; })
             }
             .width('100%')
           }
@@ -289,7 +282,7 @@ struct EditRecordPage {
                 .layoutWeight(1)
                 .textAlign(TextAlign.Center)
                 .padding({ top: 14, bottom: 14 })
-                .onClick(() => this.handleDelete())
+                .onClick(() => { this.handleDelete(); })
             }
           }
           .width('80%')

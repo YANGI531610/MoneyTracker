@@ -2,10 +2,6 @@ import { HomePage } from './HomePage';
 import { StatisticsPage } from './StatisticsPage';
 import { SettingsPage } from './SettingsPage';
 
-/**
- * 应用主入口页面
- * Navigation + Tabs 结构，底部三标签
- */
 @Entry
 @Component
 struct Index {
@@ -19,7 +15,7 @@ struct Index {
     const now = new Date();
     const y = now.getFullYear();
     const m = (now.getMonth() + 1).toString().padStart(2, '0');
-    return `${y}-${m}`;
+    return y + '-' + m;
   }
 
   build() {
@@ -50,7 +46,6 @@ struct Index {
     .title('语音记账')
     .titleMode(NavigationTitleMode.Mini)
     .hideTitleBar(false)
-    .mode(NavigationMode.Stack)
   }
 
   @Builder

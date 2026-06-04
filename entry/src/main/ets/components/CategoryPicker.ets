@@ -2,10 +2,6 @@ import { Category } from '../model/Category';
 import { RecordType } from '../model/RecordType';
 import { CategoryService } from '../service/CategoryService';
 
-/**
- * 分类选择器组件
- * 以网格形式展示，支持选中高亮
- */
 @Component
 export struct CategoryPicker {
   @Link selectedCategoryId: number;
@@ -13,12 +9,6 @@ export struct CategoryPicker {
   @State categories: Category[] = [];
 
   async aboutToAppear(): Promise<void> {
-    await this.loadCategories();
-  }
-
-  // 当 recordType 变化时重新加载
-  @Watch('onTypeChange')
-  async onTypeChange(): Promise<void> {
     await this.loadCategories();
   }
 
@@ -35,7 +25,6 @@ export struct CategoryPicker {
       ForEach(this.categories, (cat: Category) => {
         GridItem() {
           Column() {
-            // 图标占位（使用 emoji 或文字替代，因为没有实际图标资源）
             Text(cat.icon || '📋')
               .fontSize(28)
               .textAlign(TextAlign.Center)

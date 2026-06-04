@@ -3,16 +3,12 @@ import { Category } from '../model/Category';
 import { RecordType } from '../model/RecordType';
 import { DatabaseHelper } from './DatabaseHelper';
 
-/**
- * 分类数据访问对象
- */
 export class CategoryDao {
-  /**
-   * 获取所有分类
-   */
   static async getAll(): Promise<Category[]> {
     const store = DatabaseHelper.getStore();
-    if (!store) return [];
+    if (!store) {
+      return [];
+    }
 
     const predicates = new relationalStore.RdbPredicates('categories');
     predicates.orderByAsc('sort_order');
@@ -23,12 +19,11 @@ export class CategoryDao {
     return categories;
   }
 
-  /**
-   * 按类型获取分类（支出或收入）
-   */
   static async getByType(type: RecordType): Promise<Category[]> {
     const store = DatabaseHelper.getStore();
-    if (!store) return [];
+    if (!store) {
+      return [];
+    }
 
     const predicates = new relationalStore.RdbPredicates('categories');
     predicates.equalTo('type', type);
@@ -40,12 +35,11 @@ export class CategoryDao {
     return categories;
   }
 
-  /**
-   * 按 ID 获取单个分类
-   */
   static async getById(id: number): Promise<Category | null> {
     const store = DatabaseHelper.getStore();
-    if (!store) return null;
+    if (!store) {
+      return null;
+    }
 
     const predicates = new relationalStore.RdbPredicates('categories');
     predicates.equalTo('id', id);
@@ -62,12 +56,11 @@ export class CategoryDao {
     return category;
   }
 
-  /**
-   * 插入新分类
-   */
   static async insert(category: Category): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return -1;
+    if (!store) {
+      return -1;
+    }
 
     const valueBucket: relationalStore.ValuesBucket = {
       name: category.name,
@@ -82,12 +75,11 @@ export class CategoryDao {
     return await store.insert('categories', valueBucket);
   }
 
-  /**
-   * 更新分类
-   */
   static async update(category: Category): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return 0;
+    if (!store) {
+      return 0;
+    }
 
     const valueBucket: relationalStore.ValuesBucket = {
       name: category.name,
@@ -103,17 +95,14 @@ export class CategoryDao {
     return await store.update(valueBucket, predicates);
   }
 
-  /**
-   * 删除分类（预设分类不可删除）
-   */
   static async delete(id: number): Promise<number> {
     const store = DatabaseHelper.getStore();
-    if (!store) return 0;
+    if (!store) {
+      return 0;
+    }
 
-    // 检查是否为预设分类
     const category = await CategoryDao.getById(id);
     if (category && category.isPreset) {
-      console.warn(`Cannot delete preset category: ${category.name}`);
       return -1;
     }
 
@@ -123,9 +112,6 @@ export class CategoryDao {
     return await store.delete(predicates);
   }
 
-  /**
-   * ResultSet → Category[]
-   */
   private static resultSetToCategories(resultSet: relationalStore.ResultSet): Category[] {
     const categories: Category[] = [];
     resultSet.goToFirstRow();
@@ -136,11 +122,8 @@ export class CategoryDao {
     return categories;
   }
 
-  /**
-   * 当前行 → Category 对象
-   */
   private static rowToCategory(resultSet: relationalStore.ResultSet): Category {
-    return {
+    const category: Category = {
       id: resultSet.getLong(resultSet.getColumnIndex('id')),
       name: resultSet.getString(resultSet.getColumnIndex('name')),
       type: resultSet.getLong(resultSet.getColumnIndex('type')) as RecordType,
@@ -150,5 +133,6 @@ export class CategoryDao {
       sortOrder: resultSet.getLong(resultSet.getColumnIndex('sort_order')),
       createdAt: resultSet.getLong(resultSet.getColumnIndex('created_at'))
     };
+    return category;
   }
 }

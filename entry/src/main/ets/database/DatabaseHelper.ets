@@ -1,10 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
-import { BusinessError } from '@kit.BasicServicesKit';
 
 const DB_NAME = 'MoneyTracker.db';
-const DB_VERSION = 1;
 
-// 建表 SQL
 const CREATE_CATEGORIES_TABLE = `
   CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +42,7 @@ const CREATE_RECORDS_CATEGORY_INDEX = `
 `;
 
 // 预设支出分类
-const PRESET_EXPENSE_CATEGORIES: Array<[string, string, string]> = [
+const PRESET_EXPENSE_CATEGORIES: string[][] = [
   ['餐饮', 'ic_food', '#FF6B6B'],
   ['交通', 'ic_transport', '#4ECDC4'],
   ['购物', 'ic_shopping', '#45B7D1'],
@@ -57,7 +54,7 @@ const PRESET_EXPENSE_CATEGORIES: Array<[string, string, string]> = [
 ];
 
 // 预设收入分类
-const PRESET_INCOME_CATEGORIES: Array<[string, string, string]> = [
+const PRESET_INCOME_CATEGORIES: string[][] = [
   ['工资', 'ic_salary', '#4CAF50'],
   ['兼职', 'ic_parttime', '#8BC34A'],
   ['理财', 'ic_finance', '#CDDC39'],
@@ -66,58 +63,41 @@ const PRESET_INCOME_CATEGORIES: Array<[string, string, string]> = [
 
 let store: relationalStore.RdbStore | null = null;
 
-/**
- * 数据库辅助类 — 初始化、建表、预设数据
- */
 export class DatabaseHelper {
-  /**
-   * 获取 RDB Store 实例（单例）
-   */
   static getStore(): relationalStore.RdbStore | null {
     return store;
   }
 
-  /**
-   * 初始化数据库
-   */
   static async init(context: Context): Promise<void> {
     const config: relationalStore.StoreConfig = {
       name: DB_NAME,
       securityLevel: relationalStore.SecurityLevel.S1
     };
 
-    try {
-      store = await relationalStore.getRdbStore(context, config);
+    store = await relationalStore.getRdbStore(context, config);
 
-      // 建表
-      await store.executeSql(CREATE_CATEGORIES_TABLE);
-      await store.executeSql(CREATE_CATEGORIES_INDEX);
-      await store.executeSql(CREATE_RECORDS_TABLE);
-      await store.executeSql(CREATE_RECORDS_DATE_INDEX);
-      await store.executeSql(CREATE_RECORDS_CATEGORY_INDEX);
+    await store.executeSql(CREATE_CATEGORIES_TABLE);
+    await store.executeSql(CREATE_CATEGORIES_INDEX);
+    await store.executeSql(CREATE_RECORDS_TABLE);
+    await store.executeSql(CREATE_RECORDS_DATE_INDEX);
+    await store.executeSql(CREATE_RECORDS_CATEGORY_INDEX);
 
-      // 检查是否需要插入预设数据
-      await DatabaseHelper.seedPresetCategories();
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`DatabaseHelper init failed: ${error.code} ${error.message}`);
-      throw error;
-    }
+    await DatabaseHelper.seedPresetCategories();
   }
 
-  /**
-   * 插入预设分类（仅在首次启动时）
-   */
   private static async seedPresetCategories(): Promise<void> {
-    if (!store) return;
+    if (!store) {
+      return;
+    }
 
     const predicates = new relationalStore.RdbPredicates('categories');
     const resultSet = await store.query(predicates);
     const count = resultSet.rowCount;
     resultSet.close();
 
-    // 如果已有数据，跳过
-    if (count > 0) return;
+    if (count > 0) {
+      return;
+    }
 
     const now = Date.now();
     const insertSql = `
@@ -127,18 +107,18 @@ export class DatabaseHelper {
 
     // 插入支出分类
     for (let i = 0; i < PRESET_EXPENSE_CATEGORIES.length; i++) {
-      const [name, icon, color] = PRESET_EXPENSE_CATEGORIES[i];
-      const bindArgs: Array<relationalStore.ValueType> = [
-        name, 0, icon, color, i, now
+      const row = PRESET_EXPENSE_CATEGORIES[i];
+      const bindArgs: relationalStore.ValueType[] = [
+        row[0], 0, row[1], row[2], i, now
       ];
       await store.executeSql(insertSql, bindArgs);
     }
 
     // 插入收入分类
     for (let i = 0; i < PRESET_INCOME_CATEGORIES.length; i++) {
-      const [name, icon, color] = PRESET_INCOME_CATEGORIES[i];
-      const bindArgs: Array<relationalStore.ValueType> = [
-        name, 1, icon, color, i, now
+      const row = PRESET_INCOME_CATEGORIES[i];
+      const bindArgs: relationalStore.ValueType[] = [
+        row[0], 1, row[1], row[2], i, now
       ];
       await store.executeSql(insertSql, bindArgs);
     }
