@@ -99,28 +99,23 @@ export class DatabaseHelper {
       return;
     }
 
-    const now = Date.now();
-    const insertSql = `
+    const now: number = Date.now();
+    const groups: string[][][] = [PRESET_EXPENSE_CATEGORIES, PRESET_INCOME_CATEGORIES];
+    const values: string[] = [];
+    const bindArgs: relationalStore.ValueType[] = [];
+    for (let type: number = 0; type < groups.length; type++) {
+      const categories: string[][] = groups[type];
+      for (let i: number = 0; i < categories.length; i++) {
+        const row: string[] = categories[i];
+        values.push('(?, ?, ?, ?, 1, ?, ?)');
+        bindArgs.push(row[0], type, row[1], row[2], i, now);
+      }
+    }
+
+    const insertSql: string = `
       INSERT INTO categories (name, type, icon, color, is_preset, sort_order, created_at)
-      VALUES (?, ?, ?, ?, 1, ?, ?)
+      VALUES ${values.join(', ')}
     `;
-
-    // 插入支出分类
-    for (let i = 0; i < PRESET_EXPENSE_CATEGORIES.length; i++) {
-      const row = PRESET_EXPENSE_CATEGORIES[i];
-      const bindArgs: relationalStore.ValueType[] = [
-        row[0], 0, row[1], row[2], i, now
-      ];
-      await store.executeSql(insertSql, bindArgs);
-    }
-
-    // 插入收入分类
-    for (let i = 0; i < PRESET_INCOME_CATEGORIES.length; i++) {
-      const row = PRESET_INCOME_CATEGORIES[i];
-      const bindArgs: relationalStore.ValueType[] = [
-        row[0], 1, row[1], row[2], i, now
-      ];
-      await store.executeSql(insertSql, bindArgs);
-    }
+    await store.executeSql(insertSql, bindArgs);
   }
 }
